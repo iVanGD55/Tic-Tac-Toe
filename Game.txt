@@ -1,0 +1,1048 @@
+# Importing libraries
+from random import *
+import os
+import time
+
+# Initializing variable
+strt = True
+haswon = False
+brk = False
+ready = False
+wins = 0
+gaveup = False
+
+# Creating functions
+
+# Picking function: Lets players pick a square
+def pick(token):
+    # global keyword makes variables visible to the function
+    global tokens
+    global b
+    global gaveup
+
+    while True:
+        try:
+            upick = int(input("Enter choice: "))
+            if 1 <= upick <= 3:
+                if b[0][upick-1] == tokens[0] or b[0][upick-1] == tokens[1]:
+                    print("\033[33mAlready Taken!\033[0m\n")
+                else:
+                    b[0][upick-1] = token
+                    break
+            elif 4 <= upick <= 6:
+                if b[1][upick-4] == tokens[0] or b[1][upick-4] == tokens[1]:
+                    print("\033[33mAlready Taken!\033[0m\n")
+                else:
+                    b[1][upick-4] = token
+                    break
+            elif 7 <= upick <= 9:
+                if b[2][upick-7] == tokens[0] or b[2][upick-7] == tokens[1]:
+                    print("\033[33mAlready Taken!\033[0m\n")
+                else:
+                    b[2][upick-7] = token
+                    break
+            elif upick == 0:
+                while True:
+                    chs = input('\n\033[91mAre you sure? [Y/N]:\033[0m ')
+                    chs = chs.lower()
+                    if chs == 'y':
+                        clear()
+                        ready = False
+                        gaveup = True
+                        main()
+                        break
+                    elif chs == 'n':
+                        break
+                    else:
+                        print("\033[91mInvalid Choice!\033[0m\n")
+            else:
+                print("\033[91mInvalid Choice!\033[0m\n")
+        except ValueError:
+            print("\033[91mInvalid Choice!\033[0m\n")
+        except KeyboardInterrupt:
+            print("Process stopped. Code: 0")
+            exit()
+
+# Showing the board
+def show():
+    global haswon
+
+    if haswon:
+        for x in range(3):
+            for y in range(3):
+
+                # str() turns any number, boolean into string. It doesn't give an error when it meets string
+                if str(b[x][y]).isdigit():
+                    b[x][y] = ' '
+
+    # Printing the board. To get value from list that is inside other list, we nest brackets
+    print("╔═══╦═══╦═══╗")
+    print(f"║ {b[0][0]} ║ {b[0][1]} ║ {b[0][2]} ║")
+    print("╠═══╬═══╬═══╣")
+    print(f"║ {b[1][0]} ║ {b[1][1]} ║ {b[1][2]} ║")
+    print("╠═══╬═══╬═══╣")
+    print(f"║ {b[2][0]} ║ {b[2][1]} ║ {b[2][2]} ║")
+    print("╚═══╩═══╩═══╝\n")
+    haswon = False
+
+# Clear Screen
+def clear():
+    os.system("cls" if os.name == "nt" else "clear")
+
+# is_full() checks if board is full
+def is_full():
+    global b
+    for x in range(3):
+        for y in range(3):
+            # If element type is int, then the board is not full. If there are no integers, the boaard counts as full
+            if type(b[x][y]) == int:
+                return False
+    return True
+
+# This function checks if someone won
+def win():
+    global b
+    global tokens
+    global haswon
+
+    for i in range(3):
+        if (b[i][0] == b[i][1] == b[i][2]) and (b[i][2] in tokens):
+            haswon = True
+            return b[i][0]
+        if (b[0][i] == b[1][i] == b[2][i]) and (b[2][i] in tokens):
+            haswon = True
+            return b[0][i]
+
+    if (b[0][0] == b[1][1] == b[2][2]) and (b[1][1] in tokens):
+        haswon = True
+        return b[0][0]
+    if (b[0][2] == b[1][1] == b[2][0]) and (b[1][1] in tokens):
+        haswon = True
+        return b[0][2]
+
+    haswon = False
+    return None
+
+# MEET MY BEST PROJECT: AI >:D
+def ai():
+    global free
+    global tokens
+    global b
+    global mode
+
+    # Bot creates a map of free squares
+    free = []
+
+    for x in range(3):
+        for y in range(3):
+            if b[x][y] != tokens[0] and b[x][y] != tokens[1]:
+                free.append([x, y])
+
+    # If user chose random mode, then play randomly
+    if mode == 1:
+        if free:
+            ai_choice = choice(free)
+            ai_num = (ai_choice[0] * 3) + ai_choice[1] + 1
+            if 1 <= ai_num <= 3:
+                b[0][ai_num-1] = tokens[1]
+            elif 4 <= ai_num <= 6:
+                b[1][ai_num-4] = tokens[1]
+            else:
+                b[2][ai_num-7] = tokens[1]
+
+    # Else, prepare for war >:)
+    else:
+        if free:
+            # Creates a simpler map of tokens
+            mp = []
+            for i in range(3):
+                for j in range(3):
+                    if b[i][j] == tokens[0]:
+                        mp.append('P')
+                    elif b[i][j] == tokens[1]:
+                        mp.append('E')
+                    else:
+                        mp.append('-')
+
+            # Maps the rows, columns, and diagonals
+            r1 = mp[0:3]
+            r2 = mp[3:6]
+            r3 = mp[6:9]
+
+            c1 = [mp[0], mp[3], mp[6]]
+            c2 = [mp[1], mp[4], mp[7]]
+            c3 = [mp[2], mp[5], mp[8]]
+
+            c1map = [0, 3, 6]
+            c2map = [1, 4, 7]
+            c3map = [2, 5, 8]
+
+            d1 = [mp[0], mp[4], mp[8]]
+            d2 = [mp[2], mp[4], mp[6]]
+
+            d1map = [0, 4, 8]
+            d2map = [2, 4, 6]
+
+            # If bot is winning, then become winner
+            if r1.count('E') == 2 and r1.count('-') == 1:
+                idx = r1.index('-')
+
+                row = idx // 3
+                col = idx % 3
+
+                b[row][col] = tokens[1]
+            elif r2.count('E') == 2 and r2.count('-') == 1:
+                idx = r2.index('-') + 3
+
+                row = idx // 3
+                col = idx % 3
+
+                b[row][col] = tokens[1]
+            elif r3.count('E') == 2 and r3.count('-') == 1:
+                idx = r3.index('-') + 6
+
+                row = idx // 3
+                col = idx % 3
+
+                b[row][col] = tokens[1]
+            elif c1.count('E') == 2 and c1.count('-') == 1:
+                idx = c1map[c1.index('-')]
+
+                row = idx // 3
+                col = idx % 3
+
+                b[row][col] = tokens[1]
+            elif c2.count('E') == 2 and c2.count('-') == 1:
+                idx = c2map[c2.index('-')]
+
+                row = idx // 3
+                col = idx % 3
+
+                b[row][col] = tokens[1]
+            elif c3.count('E') == 2 and c3.count('-') == 1:
+                idx = c3map[c3.index('-')]
+
+                row = idx // 3
+                col = idx % 3
+
+                b[row][col] = tokens[1]
+            elif d1.count('E') == 2 and d1.count('-') == 1:
+                idx = d1map[d1.index('-')]
+
+                row = idx // 3
+                col = idx % 3
+
+                b[row][col] = tokens[1]
+            elif d2.count('E') == 2 and d2.count('-') == 1:
+                idx = d2map[d2.index('-')]
+
+                row = idx // 3
+                col = idx % 3
+
+                b[row][col] = tokens[1]
+
+            # If player is winning, block him
+            elif r1.count('P') == 2 and r1.count('-') == 1:
+                idx = r1.index('-')
+
+                row = idx // 3
+                col = idx % 3
+
+                b[row][col] = tokens[1]
+            elif r2.count('P') == 2 and r2.count('-') == 1:
+                idx = r2.index('-') + 3
+
+                row = idx // 3
+                col = idx % 3
+
+                b[row][col] = tokens[1]
+            elif r3.count('P') == 2 and r3.count('-') == 1:
+                idx = r3.index('-') + 6
+
+                row = idx // 3
+                col = idx % 3
+
+                b[row][col] = tokens[1]
+            elif c1.count('P') == 2 and c1.count('-') == 1:
+                idx = c1map[c1.index('-')]
+
+                row = idx // 3
+                col = idx % 3
+
+                b[row][col] = tokens[1]
+            elif c2.count('P') == 2 and c2.count('-') == 1:
+                idx = c2map[c2.index('-')]
+
+                row = idx // 3
+                col = idx % 3
+
+                b[row][col] = tokens[1]
+            elif c3.count('P') == 2 and c3.count('-') == 1:
+                idx = c3map[c3.index('-')]
+
+                row = idx // 3
+                col = idx % 3
+
+                b[row][col] = tokens[1]
+            elif d1.count('P') == 2 and d1.count('-') == 1:
+                idx = d1map[d1.index('-')]
+
+                row = idx // 3
+                col = idx % 3
+
+                b[row][col] = tokens[1]
+            elif d2.count('P') == 2 and d2.count('-') == 1:
+                idx = d2map[d2.index('-')]
+
+                row = idx // 3
+                col = idx % 3
+
+                b[row][col] = tokens[1]
+
+            # If no combinations found, then move randomly
+            else:
+                ai_choice = choice(free)
+                ai_num = (ai_choice[0] * 3) + ai_choice[1] + 1
+                if 1 <= ai_num <= 3:
+                    b[0][ai_num-1] = tokens[1]
+                elif 4 <= ai_num <= 6:
+                    b[1][ai_num-4] = tokens[1]
+                else:
+                    b[2][ai_num-7] = tokens[1]
+
+            # Note: This bot is not intended to compete against other AI companies, e.g. OpenAI, Anthropic, etc.
+            # Note: This bot is made strictly for this game.
+            # Note: If you use it in another project, it can cause errors, unpredictable and/or undesired operations
+            # Note: Please do not say 67
+
+            # (c) iVȧn Ģogḣ 2026
+
+def choose():
+    global haswon
+    global b
+
+    haswon = False
+    b = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]
+
+    while True:
+        try:
+            chs = input("Do you want to play again? [Y/N]: ")
+            chs = chs.lower()
+            if chs == 'y' or chs == 'n':
+                clear()
+                return chs
+            else:
+                print("\033[91mInvalid Choice!\033[0m\n")
+        except KeyboardInterrupt:
+            print("Process stopped. Code: 0")
+            exit()
+
+# Printing logo
+def logo(lgtype):
+    global strt
+
+    if lgtype == 0:
+        # Checking if this is start
+        if strt:
+            # Entry
+            print("\033[91m══════════ \033[0mTIC", end='', flush=True) # flush=True flushes the buffer, so CMD can properly wait
+            time.sleep(1)
+            print("-TAC", end='', flush=True)
+            time.sleep(1)
+            print("-TOE \033[94m══════════\033[0m", flush=True)
+            time.sleep(1)
+
+            strt = False
+        else:
+            print("\033[91m══════════\033[0m TIC", end='')
+            print("-TAC", end='')
+            print("-TOE \033[94m══════════\033[0m")
+    elif lgtype == 1:
+        print("\033[91m═════════════\033[0m", end='')
+        print(" START ", end='')
+        print("\033[94m═════════════\033[0m")
+    elif lgtype == 2:
+        print("\033[91m═════════════\033[0m", end='')
+        print(" RULES ", end='')
+        print("\033[94m═════════════\033[0m")
+    elif lgtype == 3:
+        print("\033[91m══════════\033[0m", end='')
+        print(" LEADERBOARD ", end='')
+        print("\033[94m══════════\033[0m")
+    elif lgtype == 4:
+        print("\033[91m═════════════\033[0m", end='')
+        print(" LOGIN ", end='')
+        print("\033[94m═════════════\033[0m")
+
+# Menu function
+def menu():
+    global haswon
+    global ready
+
+    haswon = False
+    ready = False
+    logo(0)
+
+    print(' 1. Start')
+    print(' 2. Records')
+    print(' 3. Rules')
+    print(' 0. Exit')
+    while True:
+        try:
+            chs = int(input("Enter Choice: "))
+            if 0 <= chs <= 3:
+                if chs == 0:
+                    exit()
+                elif chs == 1:
+                    clear()
+                    ready = True
+                    start()
+                    break
+                elif chs == 2:
+                    clear()
+                    records()
+                    break
+                elif chs == 3:
+                    clear()
+                    rules()
+                    break
+            else:
+                print("\033[91mInvalid Choice!\033[0m\n")
+        except ValueError:
+            print("\033[91mInvalid Choice!\033[0m\n")
+        except KeyboardInterrupt:
+            print("Process stopped. Code: 0")
+            exit()
+
+# Special function to get exact location of a file, no matter if its on Windows, or Linux/Mac
+def get_path(file):
+    mainf = os.path.dirname(os.path.abspath(__file__))
+    filef = os.path.join(mainf, file)
+    return filef
+
+# Records
+def records():
+    logo(3)
+
+    # Get Username
+    file = open(get_path('username.txt'), 'r')
+    username = file.read()
+    file.close()
+
+
+    # These lines create file, in case it doesnt exist
+    try:
+        with open(get_path('records.txt'), 'r') as file:
+            file.read()
+    except FileNotFoundError:
+        with open(get_path('records.txt'), 'w') as file:
+            file.write(username)
+
+    # Get records
+    file = open(get_path('records.txt'), 'r')
+    recs = file.read().split('\n')
+    file.close()
+
+    names = []
+    points = []
+
+    for i in recs:
+        if i == recs[-1]:
+            pass
+        else:
+            temp = i.split('-')
+            names.append(temp[0])
+            points.append(temp[1])
+
+    players = {}
+
+    for i in recs:
+        if not i.strip():
+            continue
+        cont = i.split('-')
+        players[cont[0]] = int(cont[1])
+
+    sorted_players = sorted(players, key=players.get, reverse=True)
+
+    print(" List Of Players")
+    for i in range(0, len(recs)-1):
+        name = sorted_players[i]
+        points = players[name]
+        print(f'  {i+1}. {name}: {points}')
+
+    try:
+        input('\nEnter anything to continue: ')
+        clear()
+    except KeyboardInterrupt:
+        print("Process stopped. Code: 0")
+        exit()
+
+def login():
+    global usernm
+    global wins
+
+    write = False
+    logged = True
+
+    try:
+        with open(get_path('username.txt'), 'r') as usr:
+            usernm = usr.read()
+            if usernm == '' or usernm.isspace():
+                raise FileNotFoundError # Raises a fake error. If its in try/except block, it can catch the fake error
+            else:
+                with open(get_path("records.txt"), 'r') as records:
+                    if usernm in records.read():
+                        pass
+                    else:
+                        write = True
+                if write:
+                    with open(get_path("records.txt"), 'a') as record:
+                        usernm = usernm.strip()
+                        record.write(f'{usernm}\n')
+            clear()
+    except FileNotFoundError:
+        logo(4)
+        with open(get_path('username.txt'), 'w') as file:
+            while True:
+                try:
+                    usernm = input('Enter username: ')
+                    for i in usernm:
+                        if i == '-':
+                            print('\033[91mUsernames cannot include dashes(-)!\n\033[0m')
+                            logged = False
+                            break
+                    if usernm == '' or usernm.isspace():
+                        print("\033[91mUsername cannot be empty!\033[0m\n")
+                        logged = False
+                    elif '\\' in usernm:
+                        print("\033[91mUsernames cannot include backslashes(\\)!\n\033[0m")
+                        logged = False
+                    else:
+                        usernm = usernm.strip()
+                        file.write(f'{usernm}-{wins}')
+                        break
+                except KeyboardInterrupt:
+                    print("Process stopped. Code: 0")
+                    exit()
+
+        with open(get_path("records.txt"), 'a') as file:
+            usernm = usernm.strip()
+            file.write(f'{usernm}-{wins}\n')
+        clear()
+
+# Starting function: Starts the game
+def start():
+    global mode
+    global haswon
+
+    haswon = False
+    logo(1)
+
+    # Player choses mode
+    print(" 1. Random")
+    print(" 2. Normal")
+    print(" 3. 1v1")
+    print(' 0. Exit')
+    while True:
+        try:
+            mod = int(input("Enter Mode: "))
+            if 0 <= mod <= 3:
+                mode = mod
+                clear()
+                break
+            else:
+                print("\033[91mInvalid Mode!\033[0m\n")
+        except ValueError:
+            print("\033[91mInvalid Choice!\033[0m\n")
+        except KeyboardInterrupt:
+            print("Process stopped. Code: 0")
+            exit()
+
+# Rules
+def rules():
+    logo(2)
+    print("Tic Tac Toe is a classic game, where you")
+    print("need to fill any row, column or diagonal")
+    print("with your tokens, and block your opponent,")
+    print('so they wont win. And you can\'t put token')
+    print('on a taken square.\n')
+    print('Good luck!\n')
+    input('Enter anything to continue: ')
+    clear()
+
+# Adding points
+def inc():
+    global wins
+
+    with open(get_path("username.txt"), 'r') as file:
+        cont = file.read().split('-')
+        usernm = cont
+        cont[1] = str(wins)
+    with open(get_path("username.txt"), 'w') as file:
+        file.write('-'.join(cont))
+    temp_usernm = '-'.join([usernm[0], str(int(usernm[1])-1)])
+    with open(get_path("records.txt"), 'r') as file:
+        read = file.read()
+        cont = read.split('\n')
+        if temp_usernm in read:
+            records = read.split('\n')
+            for i in records:
+                if i.strip() == temp_usernm:
+                    current = i.strip()
+                    break
+
+    with open(get_path("records.txt"), 'w') as file:
+        new_usernm = '-'.join([usernm[0], str(wins)])
+        if temp_usernm in read:
+            read = read.replace(temp_usernm, new_usernm)
+            file.write(read)
+
+# Main Function
+def main():
+    global p
+    global b
+    global tokens
+    global mode
+    global strt
+    global brk
+    global ready
+    global wins
+    global gaveup
+
+    # Logins
+    login()
+
+    # Get the name and points
+    with open(get_path("username.txt"), 'r') as file:
+        cont = file.read().split('-')
+        wins = int(cont[1])
+
+    # Calls menu
+    while True:
+        if gaveup:
+            gaveup = False
+            menu()
+        else:
+            if ready:
+                break
+            else:
+                if brk:
+                    pass
+                else:
+                    menu()
+
+    brk = False
+
+    if mode == 0:
+        menu()
+    else:
+        b = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]
+
+        # Generating tokens for player and AI
+        if choice("OX") == 'O':
+            # ANSI escape color codes. For example \033[94m is blue.
+            tokens = ["\033[94mO\033[0m", "\033[91mX\033[0m"]
+        else:
+            tokens = ["\033[94mX\033[0m", "\033[91mO\033[0m"]
+
+        if mode == 3:
+            print("Player 1:", tokens[0])
+            print("Player 2:", tokens[1])
+            print('Type 0 to Resign\n')
+        else:
+            print("You:", tokens[0])
+            print("AI:", tokens[1])
+            print('Type 0 to Resign\n')
+
+        # 1v1 Mode: Human versus Human
+        if mode == 3:
+            if tokens[0] == "\033[94mX\033[0m":
+                while True:
+                    show() # Shows the Board
+                    if win() == tokens[0]:
+                        clear() # Clears the Screen
+                        show()
+                        print("\033[92mPlayer 1 Won!\033[0m")
+                        wins += 1
+                        inc()
+                        if choose() == 'y':
+                            start()
+                            brk = True
+                            break
+                        else:
+                            ready = False
+                            break
+                    elif win() == tokens[1]:
+                        clear()
+                        show()
+                        print("\033[92mPlayer 2 Won!\033[0m")
+                        if choose() == 'y':
+                            start()
+                            brk = True
+                            break
+                        else:
+                            ready = False
+                            break
+                    elif is_full():
+                        clear()
+                        show()
+                        print("Tie!\n")
+                        if choose() == 'y':
+                            start()
+                            brk = True
+                            break
+                        else:
+                            ready = False
+                            break
+                    print("Player 1:")
+                    pick(tokens[0]) # Lets player 1 pick a square to put his token
+                    if win() == tokens[0]:
+                        clear()
+                        show()
+                        print("\033[92mPlayer 1 Won!\033[0m")
+                        wins += 1
+                        inc()
+                        if choose() == 'y':
+                            start()
+                            brk = True
+                            break
+                        else:
+                            ready = False
+                            break
+                    elif win() == tokens[1]:
+                        clear()
+                        show()
+                        print("\033[92mPlayer 2 Won!\033[0m")
+                        if choose() == 'y':
+                            start()
+                            brk = True
+                            break
+                        else:
+                            ready = False
+                            break
+                    elif is_full():
+                        clear()
+                        show()
+                        print("Tie!\n")
+                        if choose() == 'y':
+                            start()
+                            brk = True
+                            break
+                        else:
+                            ready = False
+                            break
+                    clear()
+                    show()
+                    print("Player 2:")
+                    pick(tokens[1]) # Lets player 2 pick a square to put his token
+                    if win() == tokens[0]:
+                        clear()
+                        show()
+                        print("\033[92mPlayer 1 Won!\033[0m")
+                        wins += 1
+                        inc()
+                        if choose() == 'y':
+                            start()
+                            brk = True
+                            break
+                        else:
+                            ready = False
+                            break
+                    elif win() == tokens[1]:
+                        clear()
+                        show()
+                        print("\033[92mPlayer 2 Won!\033[0m")
+                        if choose() == 'y':
+                            start()
+                            brk = True
+                            break
+                        else:
+                            ready = False
+                            break
+                    elif is_full():
+                        clear()
+                        show()
+                        print("Tie!\n")
+                        if choose() == 'y':
+                            start()
+                            brk = True
+                            break
+                        else:
+                            ready = False
+                            break
+                    clear()
+            else:
+                while True:
+                    show()
+                    if win() == tokens[0]:
+                        clear()
+                        show()
+                        print("\033[92mPlayer 1 Won!\033[0m")
+                        wins += 1
+                        inc()
+                        if choose() == 'y':
+                            start()
+                            brk = True
+                            break
+                        else:
+                            ready = False
+                            break
+                    elif win() == tokens[1]:
+                        clear()
+                        show()
+                        print("\033[92mPlayer 2 Won!\033[0m")
+                        if choose() == 'y':
+                            start()
+                            brk = True
+                            break
+                        else:
+                            ready = False
+                            break
+                    elif is_full():
+                        clear()
+                        show()
+                        print("Tie!\n")
+                        if choose() == 'y':
+                            start()
+                            brk = True
+                            break
+                        else:
+                            ready = False
+                            break
+                    print("Player 2:")
+                    pick(tokens[1])
+                    if win() == tokens[0]:
+                        clear()
+                        show()
+                        print("\033[92mPlayer 1 Won!\033[0m")
+                        wins += 1
+                        inc()
+                        if choose() == 'y':
+                            start()
+                            brk = True
+                            break
+                        else:
+                            ready = False
+                            break
+                    elif win() == tokens[1]:
+                        clear()
+                        show()
+                        print("\033[92mPlayer 2 Won!\033[0m")
+                        if choose() == 'y':
+                            start()
+                            brk = True
+                            break
+                        else:
+                            ready = False
+                            break
+                    elif is_full():
+                        clear()
+                        show()
+                        print("Tie!\n")
+                        if choose() == 'y':
+                            start()
+                            brk = True
+                            break
+                        else:
+                            ready = False
+                            break
+                    clear()
+                    show()
+                    print("Player 1:")
+                    pick(tokens[0])
+                    if win() == tokens[0]:
+                        clear()
+                        show()
+                        print("\033[92mPlayer 1 Won!\033[0m")
+                        wins += 1
+                        inc()
+                        if choose() == 'y':
+                            start()
+                            brk = True
+                            break
+                        else:
+                            ready = False
+                            break
+                    elif win() == tokens[1]:
+                        clear()
+                        show()
+                        print("\033[92mPlayer 2 Won!\033[0m")
+                        if choose() == 'y':
+                            start()
+                            brk = True
+                            break
+                        else:
+                            ready = False
+                            break
+                    elif is_full():
+                        clear()
+                        show()
+                        print("Tie!\n")
+                        if choose() == 'y':
+                            start()
+                            brk = True
+                            break
+                        else:
+                            ready = False
+                            break
+                    clear()
+
+        # AI mode: Human versus My AI Bot
+        else:
+            if tokens[0] == "\033[94mX\033[0m":
+                while True:
+                    if win() == tokens[0]:
+                        clear()
+                        show()
+                        print("\033[92mUser Won!\033[0m")
+                        wins += 1
+                        inc()
+                        if choose() == 'y':
+                            start()
+                            brk = True
+                            break
+                        else:
+                            ready = False
+                            break
+                    elif win() == tokens[1]:
+                        clear()
+                        show()
+                        print("\033[91mAI Won!\033[0m")
+                        if choose() == 'y':
+                            start()
+                            brk = True
+                            break
+                        else:
+                            ready = False
+                            break
+                    elif is_full():
+                        clear()
+                        show()
+                        print("Tie!\n")
+                        if choose() == 'y':
+                            start()
+                            brk = True
+                            break
+                        else:
+                            ready = False
+                            break
+                    show()
+                    pick(tokens[0]) # Lets player choose a square
+                    if win() == tokens[0]:
+                        clear()
+                        show()
+                        print("\033[92mUser Won!\033[0m")
+                        wins += 1
+                        inc()
+                        if choose() == 'y':
+                            start()
+                            brk = True
+                            break
+                        else:
+                            ready = False
+                            break
+                    elif win() == tokens[1]:
+                        clear()
+                        show()
+                        print("\033[91mAI Won!\033[0m")
+                        if choose() == 'y':
+                            start()
+                            brk = True
+                            break
+                        else:
+                            ready = False
+                            break
+                    elif is_full():
+                        clear()
+                        show()
+                        print("Tie!\n")
+                        if choose() == 'y':
+                            start()
+                            brk = True
+                            break
+                        else:
+                            ready = False
+                            break
+                    clear()
+                    ai() # AI picks a square
+            else:
+                while True:
+                    ai()
+                    show()
+                    if win() == tokens[0]:
+                        clear()
+                        show()
+                        print("\033[92mUser Won!\033[0m")
+                        wins += 1
+                        inc()
+                        if choose() == 'y':
+                            start()
+                            brk = True
+                            break
+                        else:
+                            ready = False
+                            break
+                    elif win() == tokens[1]:
+                        clear()
+                        show()
+                        print("\033[91mAI Won!\033[0m")
+                        if choose() == 'y':
+                            start()
+                            brk = True
+                            break
+                        else:
+                            ready = False
+                            break
+                    elif is_full():
+                        clear()
+                        show()
+                        print("Tie!\n")
+                        if choose() == 'y':
+                            start()
+                            brk = True
+                            break
+                        else:
+                            ready = False
+                            break
+                    pick(tokens[0])
+                    if win() == tokens[0]:
+                        clear()
+                        show()
+                        print("\033[92mUser Won!\033[0m")
+                        wins += 1
+                        inc()
+                        if choose() == 'y':
+                            start()
+                            brk = True
+                            break
+                        else:
+                            ready = False
+                            break
+                    elif win() == tokens[1]:
+                        clear()
+                        show()
+                        print("\033[91mAI Won!\033[0m")
+                        if choose() == 'y':
+                            start()
+                            brk = True
+                            break
+                        else:
+                            ready = False
+                            break
+                    elif is_full():
+                        clear()
+                        show()
+                        print("Tie!\n")
+                        if choose() == 'y':
+                            start()
+                            brk = True
+                            break
+                        else:
+                            ready = False
+                            break
+                    clear()
+
+# Running the function
+if __name__ == '__main__': # This part checks if code is ran by user, or another file
+    while 1 + 1 - 1 + 1 - 1 == 11 - 2 * 5:
+        main()
